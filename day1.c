@@ -6,6 +6,8 @@
 
 //Function with I move my pointer
 int rotation(char string[max], int value);
+//Function for counting extra 0
+int extra(char string[max], int value);
 
 int main(void)
 {
@@ -18,14 +20,13 @@ int main(void)
     while (fgets(mystring, max, fptr))
     {
         mystring[strcspn(mystring, "\n")] = 0;
+        count += extra(mystring, current);
         current = rotation(mystring, current);
-        if (current == 0)
-            count++;
     }
 
     fclose(fptr);
 
-    printf("Counter: %d", count);
+    printf("Counter: %d\n", count);
 
     return 0;
 }
@@ -33,21 +34,45 @@ int main(void)
 int rotation(char string[max], int value)
 {
     int n = atoi(string + 1);
-
-    //It's a circle, so 0 - 1 = 99
-    //Removing useful complete rotation
-    n = n % 100;
-    if (string[0] == 'L')
+    
+    // Logica semplificata con i moduli
+    if (string[0] == 'R')
+        value = (value + n) % 100;
+    else 
     {
-        value -= n;
-        if (value < 0)
-            value += 100;
-    }
-    else
-    {
-        value += n;
-        if (value > 99)
-            value -= 100;
+        // Per gestire i negativi in C correttamente:
+        // (value - n) può diventare negativo. 
+        // Usiamo la logica modulare sicura:
+        int temp = (value - (n % 100));
+        if (temp < 0) temp += 100;
+        value = temp % 100;
     }
     return value;
+}
+
+int extra(char string[max], int value)
+{
+    int n = atoi(string + 1);
+    
+    if (string[0] == 'R') {
+        // Logica per DESTRA:
+        // Ogni volta che superiamo un multiplo di 100, abbiamo toccato lo 0.
+        // Esempio: sono a 90, +10 passi = 100. 100/100 = 1 tocco.
+        // Esempio: sono a 90, +110 passi = 200. 200/100 = 2 tocchi.
+        return (value + n) / 100;
+    } 
+    else { // 'L'
+        // Logica per SINISTRA:
+        // È la distanza per arrivare a 0 andando indietro.
+        // Se sono a 50, mi servono 50 passi per il primo 0.
+        // Se sono a 0, mi servono 100 passi per tornare a 0 (giro completo).
+        int dist_to_0 = (value == 0) ? 100 : value;
+        
+        // Se i passi n sono meno della distanza per lo 0, non lo tocco mai.
+        if (n < dist_to_0)
+            return 0;
+        else
+            return 1 + (n - dist_to_0) / 100; // Tocco il primo 0, poi ogni 100 passi successivi ne tocco un altro.
+        
+    }
 }
